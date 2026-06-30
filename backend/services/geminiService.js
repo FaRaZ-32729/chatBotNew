@@ -264,22 +264,51 @@ function imageSearchText(img) {
     .join(" ");
 }
 
-function querySourceBoost(query, img) {
-  const q = String(query || "").toLowerCase().replace(/\s+/g, "");
-  const hay = imageSearchText(img).toLowerCase().replace(/\s+/g, "");
+// function querySourceBoost(query, img) {
+//   const q = String(query || "").toLowerCase().replace(/\s+/g, "");
+//   const hay = imageSearchText(img).toLowerCase().replace(/\s+/g, "");
+
+//   let score = 0;
+//   if (/mushaba|moshaba|mashaba/.test(q) && hay.includes("mushaba")) score += 90;
+//   if (/iotfiysolutions|solutionsdocument|iotfiydocument|iotfiycompany|aboutiotfiy/.test(q) &&
+//     /iotfiy_solutions_document|iotfiysolutionsdocument/.test(hay)) {
+//     score += 100;
+//   }
+//   if (/iotfiy/.test(q) && /iotfiy_solutions_document|iotfiysolutionsdocument/.test(hay)) score += 45;
+//   if (/nucleus|distribution/.test(q) && hay.includes("nucleus")) score += 70;
+//   if (/vivanco|vericom|cable|datacenter|infrastructure|turnkey/.test(q) &&
+//     /nucleus|vivanco|vericom|cable|datacenter|infrastructure|turnkey/.test(hay)) {
+//     score += 60;
+//   }
+//   return score;
+// }
+
+function deriveFolderKey(entry) {
+  const path = String(entry.image_path || entry.relativePath || "");
+  // "uploads/extracted_images/iotfiy_gateway/xyz.png" → "iotfiy_gateway"
+  const match = path.match(/extracted_images\/([^/]+)\//);
+  return match ? match[1].toLowerCase() : "";
+}
+
+function sourceBoost(query, entry) {
+  const q = String(query || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!q) return 0;
+
+  const folderKey = deriveFolderKey(entry).replace(/[^a-z0-9]/g, "");
+  const pdfName = String(entry.pdf_name || entry.pdfName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
   let score = 0;
-  if (/mushaba|moshaba|mashaba/.test(q) && hay.includes("mushaba")) score += 90;
-  if (/iotfiysolutions|solutionsdocument|iotfiydocument|iotfiycompany|aboutiotfiy/.test(q) &&
-    /iotfiy_solutions_document|iotfiysolutionsdocument/.test(hay)) {
-    score += 100;
+
+  if (folderKey && folderKey === q) score += 200;
+  else if (folderKey && (folderKey.includes(q) || q.includes(folderKey))) score += 150;
+  else if (pdfName && (pdfName.includes(q) || q.includes(pdfName))) score += 120;
+  else {
+    const qWords = tokenize(query);
+    const hayWords = tokenize(`${entry.pdf_name || ""} ${folderKey} ${entry.topic || ""}`);
+    const overlap = qWords.filter((w) => hayWords.includes(w)).length;
+    if (overlap > 0) score += overlap * 30;
   }
-  if (/iotfiy/.test(q) && /iotfiy_solutions_document|iotfiysolutionsdocument/.test(hay)) score += 45;
-  if (/nucleus|distribution/.test(q) && hay.includes("nucleus")) score += 70;
-  if (/vivanco|vericom|cable|datacenter|infrastructure|turnkey/.test(q) &&
-    /nucleus|vivanco|vericom|cable|datacenter|infrastructure|turnkey/.test(hay)) {
-    score += 60;
-  }
+
   return score;
 }
 
@@ -293,8 +322,8 @@ function fallbackImagesForQuery(query, limit = 8, allowedPdfIds = null) {
     if (allowedPdfIds?.size && !allowedPdfIds.has(img.pdfId)) continue;
 
     const haystack = imageSearchText(img);
-    let score = Math.round(tokenOverlapScore(haystack, queryText) * 100);
-    score += querySourceBoost(queryText, img);
+    let score = Math.round(tokenOverlapScore(haystack, queryText) * 80);
+    // score += querySourceBoost(queryText, img);
 
     if (score > 0) scored.push({ img, score });
   }
@@ -384,26 +413,59 @@ function collectImagesForDocs(relevantDocs, query, limit = 8) {
   const combinedTopicText = `${docTopics.join(" ")} ${query || ""}`.trim();
   const scored = [];
 
+  // for (const img of imageCatalog) {
+  //   let score = 0;
+  //   if (docPdfIds.size && docPdfIds.has(img.pdfId)) score += 30;
+  //   if (docPdfIds.size && !docPdfIds.has(img.pdfId)) score -= 15;
+
+  //   const pageSet = pagesByPdf[img.pdfId];
+  //   const adjSet = adjacentByPdf[img.pdfId];
+  //   if (pageSet && pageSet.has(img.pageNumber)) score += 90;
+  //   if (!pageSet && docPdfIds.size === 0) score += 10;
+  //   if (adjSet && adjSet.has(img.pageNumber)) score += 40;
+
+  //   const imageText = imageSearchText(img);
+  //   const topicScore = tokenOverlapScore(imageText, combinedTopicText);
+  //   if (topicScore > 0) score += Math.round(topicScore * 60);
+
+  //   const queryScore = tokenOverlapScore(imageText, query || "");
+  //   if (queryScore > 0) score += Math.round(queryScore * 20);
+  //   score += querySourceBoost(query, img);
+
+  //   if (score > 0) scored.push({ img, score });
+  // }
+
   for (const img of imageCatalog) {
     let score = 0;
-    if (docPdfIds.size && docPdfIds.has(img.pdfId)) score += 30;
-    if (docPdfIds.size && !docPdfIds.has(img.pdfId)) score -= 15;
 
+    const pdfId = String(img.pdfId || "").toLowerCase();
+    const queryLower = String(query || "").toLowerCase();
+
+    // === STRONG PDF MATCHING ===
+    if (pdfId.includes("iotfiy") && queryLower.includes("iotfiy")) score += 150;
+    if (pdfId.includes("gateway") && queryLower.includes("gateway")) score += 180;
+    if (pdfId.includes("mushaba") && queryLower.includes("mushaba")) score += 180;
+    if (pdfId.includes("polekit") && queryLower.includes("polekit")) score += 180;
+    if (pdfId.includes("sales") && queryLower.includes("sales")) score += 180;
+    if (pdfId.includes("ac") && (queryLower.includes("ac kit") || queryLower.includes("ac-kit"))) score += 170;
+
+    // Page + Topic score
     const pageSet = pagesByPdf[img.pdfId];
     const adjSet = adjacentByPdf[img.pdfId];
-    if (pageSet && pageSet.has(img.pageNumber)) score += 90;
-    if (!pageSet && docPdfIds.size === 0) score += 10;
-    if (adjSet && adjSet.has(img.pageNumber)) score += 40;
+
+    if (pageSet && pageSet.has(img.pageNumber)) score += 100;
+    if (adjSet && adjSet.has(img.pageNumber)) score += 60;
 
     const imageText = imageSearchText(img);
     const topicScore = tokenOverlapScore(imageText, combinedTopicText);
-    if (topicScore > 0) score += Math.round(topicScore * 60);
+    if (topicScore > 0) score += Math.round(topicScore * 50);
 
     const queryScore = tokenOverlapScore(imageText, query || "");
-    if (queryScore > 0) score += Math.round(queryScore * 20);
-    score += querySourceBoost(query, img);
+    if (queryScore > 0) score += Math.round(queryScore * 30);
 
-    if (score > 0) scored.push({ img, score });
+    // score += querySourceBoost(query, img);
+
+    if (score > 30) scored.push({ img, score });
   }
 
   scored.sort((a, b) => b.score - a.score);

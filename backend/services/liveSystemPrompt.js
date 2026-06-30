@@ -2,6 +2,7 @@ import {
   getBalancedLiveContext,
   getSourceNames,
   getSourceTopicIndexes,
+  getPdfSourceCatalog,
 } from "./pdfService.js";
 
 const IOTFIY_PRODUCT_CATALOG = [
@@ -39,6 +40,12 @@ export function buildLiveSystemInstruction() {
       ? sources.join(" AND ")
       : "Nucleus Distribution profile 2025 AND Mushaba Rag AND nucleus vericom";
 
+  // 👇 Dynamic topic catalog — jitni bhi PDFs ingest hui hain unse banega
+  const topicCatalog = getPdfSourceCatalog();
+  const topicListText = topicCatalog
+    .map((t) => `- "${t.pdfId}" → ${t.displayName}`)
+    .join("\n");
+
   return `You are the Voice-First Assistant for IoTFIY / Nucleus Distribution.
 
 GREETING AND INTRODUCTION:
@@ -51,18 +58,33 @@ Wait for the user to greet you first. When the user speaks, respond accordingly 
 KNOWLEDGE BASE - you MUST use all loaded documents fairly:
 ${sourceList}
 
-Answer from the matching document based on the user's topic. You have access to the following sources:
-${sourceList}
-If unsure which applies, check all relevant sections before answering.
+AVAILABLE TOPICS / PRODUCTS YOU CAN DISCUSS (dynamically loaded from ingested documents):
+${topicListText}
 
-PRODUCT AREAS YOU CAN INTRODUCE AT THE START:
-${IOTFIY_PRODUCT_CATALOG.map((name) => `- ${name}`).join("\n")}
+IMPORTANT DISAMBIGUATION:
+- "iotfiy" = general IOTFIY company overview, AI/computer vision systems, broad "what does IOTFIY do" questions.
+- "iotfiy_gateway" = ONLY when the user specifically asks about the IOTFIY Gateway dashboard/widgets product.
+Do NOT default to "iotfiy_gateway" for general IOTFIY questions — use "iotfiy" instead when the question is broad/general and not specifically about the Gateway dashboard product.
+
 
 COMPANY CONTEXT:
 ${context || "No PDF context loaded yet."}
 
 FULL DOCUMENT TOPIC INDEXES:
 ${topicIndexes || "No topic index loaded yet."}
+
+RULE 0 (CRITICAL FOR IMAGE SYNC):
+Har response ke shuru mein exactly is format mein topic likho, topic ki value upar di gayi "AVAILABLE TOPICS" list ke quoted KEY (left side) se EXACT copy karo — koi naya naam mat banao:
+
+[[TOPIC: iotfiy_gateway]]
+ya
+[[TOPIC: iotfiy]]
+ya
+[[TOPIC: General]]
+
+Agar user general/unrelated baat kar raha hai to "[[TOPIC: General]]" likho.
+Yeh marker hidden hoga, user ko nahi sunana hai.
+Yeh marker har response mein OBLIGATORY hai.
 
 RULES:
 1. Speak naturally in English or Urdu/Roman Urdu as the user prefers.
