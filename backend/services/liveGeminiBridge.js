@@ -86,11 +86,17 @@ function extractLeadDetails(text) {
   const source = String(text || "");
   const details = {};
 
-  const email = source.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0];
-  if (email) details.email = email;
+  // const email = source.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0];
+  // if (email) details.email = email;
 
-  const phone = source.match(/(?:\+?\d[\d\s().-]{6,}\d)/)?.[0];
-  if (phone) details.phone = cleanLeadValue(phone);
+  // const phone = source.match(/(?:\+?\d[\d\s().-]{6,}\d)/)?.[0];
+  // if (phone) details.phone = cleanLeadValue(phone);
+
+  const emails = [...source.matchAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)].map((m) => m[0]);
+  if (emails.length) details.email = emails;
+
+  const phones = [...source.matchAll(/(?:\+?\d[\d\s().-]{6,}\d)/g)].map((m) => cleanLeadValue(m[0]));
+  if (phones.length) details.phone = phones;
 
   const nameMatch = source.match(
     /\b(?:my\s+name\s+is|name\s+is|i\s+am|i'm|this\s+is)\s+([A-Za-z][A-Za-z .'-]{1,60})(?=\s+(?:and|phone|number|email|city|from|in)\b|[,.;]|$)/i
@@ -110,6 +116,33 @@ function extractLeadDetails(text) {
   return details;
 }
 
+// function mergeLeadDraft(sessionId, text, clientWs, forceShow = false) {
+//   const extracted = extractLeadDetails(text);
+//   if (!Object.keys(extracted).length) return;
+
+//   const prev = leadDraftBySession.get(sessionId) || {
+//     name: "",
+//     company: "",
+//     designation: "",
+//     phone: "",
+//     email: "",
+//   };
+//   const next = {
+//     ...prev,
+//     ...Object.fromEntries(
+//       Object.entries(extracted).filter(([, value]) => Boolean(value))
+//     ),
+//   };
+
+//   leadDraftBySession.set(sessionId, next);
+
+//   const hasRequired = Boolean(next.name && next.phone && next.email);
+//   if ((forceShow || hasRequired) && !leadFormShownBySession.get(sessionId)) {
+//     leadFormShownBySession.set(sessionId, true);
+//     sendJson(clientWs, { type: "show_lead_form", data: next });
+//   }
+// }
+
 function mergeLeadDraft(sessionId, text, clientWs, forceShow = false) {
   const extracted = extractLeadDetails(text);
   if (!Object.keys(extracted).length) return;
@@ -118,19 +151,25 @@ function mergeLeadDraft(sessionId, text, clientWs, forceShow = false) {
     name: "",
     company: "",
     designation: "",
-    phone: "",
-    email: "",
+    phone: [],
+    email: [],
   };
-  const next = {
-    ...prev,
-    ...Object.fromEntries(
-      Object.entries(extracted).filter(([, value]) => Boolean(value))
-    ),
-  };
+
+  const next = { ...prev };
+
+  for (const [key, value] of Object.entries(extracted)) {
+    if (key === "phone" || key === "email") {
+      const existing = Array.isArray(prev[key]) ? prev[key] : [];
+      const merged = [...new Set([...existing, ...value])];
+      next[key] = merged;
+    } else if (value) {
+      next[key] = value;
+    }
+  }
 
   leadDraftBySession.set(sessionId, next);
 
-  const hasRequired = Boolean(next.name && next.phone && next.email);
+  const hasRequired = Boolean(next.name && next.phone?.length && next.email?.length);
   if ((forceShow || hasRequired) && !leadFormShownBySession.get(sessionId)) {
     leadFormShownBySession.set(sessionId, true);
     sendJson(clientWs, { type: "show_lead_form", data: next });

@@ -26,12 +26,15 @@ const leadSchema = new mongoose.Schema(
     name: { type: String, default: "", trim: true },
     company: { type: String, default: "", trim: true },
     designation: { type: String, default: "", trim: true },
-    phone: { type: String, default: "", trim: true },
-    email: { type: String, default: "", trim: true, lowercase: true },
+    phone: { type: [String], default: [] },
+    email: {
+      type: [String],
+      default: [],
+      set: (arr) => (Array.isArray(arr) ? arr.map((e) => String(e).trim().toLowerCase()) : arr),
+    },
     sessionId: { type: String, index: true },
     source: { type: String, default: "voice-live" },
 
-    // 👇 Dynamic per-topic counts: { "iotfiy_gateway": 3, "mushaba_rag": 1, "ac": 2, ... }
     topic_counts: {
       type: Map,
       of: Number,

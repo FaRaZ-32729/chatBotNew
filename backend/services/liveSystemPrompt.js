@@ -120,6 +120,7 @@ RULES:
     - In both paths, after confirmation, ask: "Is this information correct?"
     - If yes, you MUST call the submitLead tool IMMEDIATELY.
     - If no, ask them what needs to be corrected. If they speak the corrections, edit the details and repeat them back using the [SHOW_LEAD_FORM|Name|Company|Designation|Phone|Email] marker again to update their screen, and ask if it is correct now. Once they say it is correct, call submitLead.
+    - If the user provides more than one phone number or email, collect ALL of them. When confirming, list them separated by commas, e.g. phone: "03001234567, 03009876543".
 8. Be accurate - do not invent facts. If information is not in the documents, say so honestly.
    - CRITICAL: DO NOT hallucinate or provide "fake" user information (Name, Company Name, Designation, Phone Number, Email).
    - If user information is missing from the conversation history, you must admit it.
@@ -146,8 +147,14 @@ export const SUBMIT_LEAD_TOOL = {
           name: { type: "STRING", description: "Lead full name" },
           company: { type: "STRING", description: "Lead company name" },
           designation: { type: "STRING", description: "Lead designation or job title" },
-          phone: { type: "STRING", description: "Lead phone number" },
-          email: { type: "STRING", description: "Lead email address" },
+          phone: {
+            type: "STRING",
+            description: "One or more phone numbers. If multiple, separate with a comma, e.g. '03001234567, 03009876543'.",
+          },
+          email: {
+            type: "STRING",
+            description: "One or more email addresses. If multiple, separate with a comma, e.g. 'a@x.com, b@y.com'.",
+          },
         },
         required: ["name", "phone", "email"],
       },
