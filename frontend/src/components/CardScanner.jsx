@@ -266,12 +266,6 @@ export default function CardScanner({ onCardScanned, onCancel }) {
             <h3>Extracted Card Data</h3>
             {scanResult.fields?.length > 0 ? (
               <div className="card-scanner__fields">
-                {/* {scanResult.fields.map((field) => (
-                  <div key={field.key} className="card-scanner__field-row">
-                    <span className="card-scanner__field-label">{field.label}</span>
-                    <span className="card-scanner__field-value">{field.value}</span>
-                  </div>
-                ))} */}
                 {scanResult.fields.map((field) => (
                   <div key={field.key} className="card-scanner__field-row">
                     <span className="card-scanner__field-label">{field.label}</span>

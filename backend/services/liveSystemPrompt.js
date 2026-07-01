@@ -5,32 +5,6 @@ import {
   getPdfSourceCatalog,
 } from "./pdfService.js";
 
-const IOTFIY_PRODUCT_CATALOG = [
-  "IOTFIY Gateway",
-  "IOTFIY Dashboard and widgets",
-  "IOTFIY Sales Hub",
-  "Mall washroom IoT monitoring",
-  "Gas detection and suppression automation",
-  "IOTFIY AC-Kit",
-  "Mushaba pilgrim/group navigation",
-  "Enterprise Private Social Network",
-  "EASY Solar",
-  "PackTrack AI logistics automation",
-  "Learning Management System",
-  "PoleKit electrical pole leakage detection",
-  "3D AI chatbot and immersive customer experience",
-  "Enterprise event/social platform",
-  "GameNest arcade and vending machine monitoring",
-  "Weather monitoring station",
-  "Face recognition and AI receptionist style systems",
-  "Smart ventilator splitter/control system",
-  "WallHub Power2GO",
-  "Cold storage and freezer monitoring",
-  "Hardware and PCB design",
-  "AI-powered support chatbot",
-  "AI computer vision systems",
-];
-
 export function buildLiveSystemInstruction() {
   const context = getBalancedLiveContext(9000);
   const topicIndexes = getSourceTopicIndexes(260);

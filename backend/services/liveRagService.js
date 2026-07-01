@@ -23,34 +23,6 @@ function tokenize(value) {
     .filter((token) => token.length > 2);
 }
 
-//previous
-// function sourceBoost(query, entry) {
-//   const q = String(query || "").toLowerCase().replace(/\s+/g, "");
-//   const hay = [
-//     entry.topic,
-//     entry.image_path,
-//     entry.pdf_name,
-//     entry.pdfName,
-//   ]
-//     .filter(Boolean)
-//     .join(" ")
-//     .toLowerCase()
-//     .replace(/\s+/g, "");
-
-//   let score = 0;
-//   if (/mushaba|moshaba|mashaba/.test(q) && hay.includes("mushaba")) score += 100;
-//   if (/iotfiysolutions|solutionsdocument|iotfiydocument|iotfiycompany|aboutiotfiy/.test(q) &&
-//     /iotfiy_solutions_document|iotfiysolutionsdocument/.test(hay)) {
-//     score += 110;
-//   }
-//   if (/iotfiy/.test(q) && /iotfiy_solutions_document|iotfiysolutionsdocument/.test(hay)) score += 50;
-//   if (/nucleus|distribution/.test(q) && hay.includes("nucleus")) score += 80;
-//   if (/vivanco|vericom|cable|datacenter|infrastructure|turnkey/.test(q) &&
-//     /nucleus|vivanco|vericom|cable|datacenter|infrastructure|turnkey/.test(hay)) {
-//     score += 70;
-//   }
-//   return score;
-// }
 
 function normalizeKey(str) {
   return String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -79,120 +51,6 @@ function sourceBoost(query, entry) {
   return score;
 }
 
-// previous
-// function localImagesForQuery(query, limit = 8) {
-//   const entries = getImageMetadata();
-//   if (!Array.isArray(entries) || !entries.length || !query?.trim()) return [];
-
-//   const queryTokens = new Set(tokenize(query));
-//   const scored = [];
-
-//   for (const entry of entries) {
-//     const haystack = [
-//       entry.topic,
-//       entry.image_path,
-//       entry.pdf_name,
-//       entry.pdfName,
-//     ].filter(Boolean).join(" ");
-
-//     const hayTokens = new Set(tokenize(haystack));
-//     let score = sourceBoost(query, entry);
-
-//     for (const token of queryTokens) {
-//       if (hayTokens.has(token)) score += 25;
-//     }
-
-//     if (score <= 0) continue;
-
-//     const imagePath = String(entry.image_path || entry.relativePath || "")
-//       .replace(/^[/\\]+/, "");
-//     if (!imagePath) continue;
-
-//     scored.push({
-//       score,
-//       image: {
-//         topic: entry.topic || "",
-//         image_path: imagePath,
-//         url: `/${imagePath}`,
-//         page_number: entry.page_number || entry.pageNumber || null,
-//         pdf_name: entry.pdf_name || entry.pdfName || "",
-//         alt: entry.topic || "Related image",
-//       },
-//     });
-//   }
-
-//   scored.sort((a, b) => b.score - a.score);
-
-//   const unique = [];
-//   const seen = new Set();
-//   for (const { image } of scored) {
-//     if (seen.has(image.image_path)) continue;
-//     seen.add(image.image_path);
-//     unique.push(image);
-//     if (unique.length >= limit) break;
-//   }
-
-//   console.log(`🔍 LOCAL SEARCH: Query = "${query}" | Found ${unique.length} images`);
-
-//   return unique;
-// }
-
-//new
-// function localImagesForQuery(query, limit = 8) {
-//   const entries = getImageMetadata();
-//   if (!Array.isArray(entries) || !entries.length || !query?.trim()) return [];
-
-//   const queryText = query.toLowerCase();
-//   const scored = [];
-
-//   for (const entry of entries) {
-//     const haystack = [
-//       entry.topic,
-//       entry.image_path,
-//       entry.pdf_name,
-//       entry.pdfName,
-//     ].filter(Boolean).join(" ").toLowerCase();
-
-//     let score = sourceBoost(queryText, entry);  // existing function
-
-//     // Extra strict matching
-//     if (queryText.includes("iotfiy") && !haystack.includes("iotfiy")) score -= 50;
-//     if (queryText.includes("mushaba") && !haystack.includes("mushaba")) score -= 50;
-//     if (queryText.includes("gateway") && !haystack.includes("gateway")) score -= 40;
-
-//     if (score > 20) {
-//       const imagePath = String(entry.image_path || "").replace(/^[/\\]+/, "");
-//       if (imagePath) {
-//         scored.push({
-//           score,
-//           image: {
-//             topic: entry.topic || "",
-//             image_path: imagePath,
-//             url: `/${imagePath}`,
-//             page_number: entry.page_number || null,
-//             pdf_name: entry.pdf_name || "",
-//             alt: entry.topic || "Related image",
-//           },
-//         });
-//       }
-//     }
-//   }
-
-//   scored.sort((a, b) => b.score - a.score);
-
-//   // Take top unique
-//   const unique = [];
-//   const seen = new Set();
-//   for (const { image } of scored) {
-//     if (seen.has(image.image_path)) continue;
-//     seen.add(image.image_path);
-//     unique.push(image);
-//     if (unique.length >= limit) break;
-//   }
-
-//   console.log(`🔍 LOCAL SEARCH: Query = "${query}" | Found ${unique.length} images (after strict filter)`);
-//   return unique;
-// }
 
 function localImagesForQuery(query, limit = 8) {
   const entries = getImageMetadata();
@@ -333,33 +191,7 @@ export function enrichQueryForLive(
   if (focus) {
     lastQueryBySession.set(sessionId, focus);
   }
-  //previous
-  // debounceRag(sessionId, async () => {
-  //   const utterance = utteranceBySession.get(sessionId);
-  //   if (!utterance?.text) return;
-
-  //   try {
-  //     console.log(`🖼️  [RAG] Searching images for: "${utterance.text.slice(0, 80)}"`);
-  //     const { context, imageUrls, relatedImages } = await withTimeout(
-  //       console.log("i am here in loveRagSErvice.js retrieveContextAndImages"),
-  //       retrieveContextAndImages(utterance.text),
-  //       LIVE_RAG_TIMEOUT_MS
-  //     );
-  //     const payload = relatedImages?.length ? relatedImages : imageUrls;
-
-  //     if (payload?.length) {
-  //       console.log(`🖼️  [RAG] Found ${payload.length} images`);
-  //       onImages?.(payload);
-  //     } else {
-  //       console.log(`🖼️  [RAG] No images found for topic, keeping existing visuals on screen.`);
-  //     }
-  //   } catch (err) {
-  //     console.error("Live RAG error:", err.message);
-  //   } finally {
-  //     utteranceBySession.delete(sessionId);
-  //   }
-  // }, LIVE_RAG_SILENCE_MS);
-  //new
+  
   debounceRag(sessionId, async () => {
     const utterance = utteranceBySession.get(sessionId);
     if (!utterance?.text) return;

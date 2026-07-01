@@ -11,6 +11,7 @@ import { initializePdfContext } from "./services/pdfService.js";
 import cardScanRoutes from "./routes/cardScanRoutes.js";
 import leadRoutes from "./routes/leadRoutes.js";
 import { createLiveWebSocketServer } from "./ws/liveWebSocketServer.js";
+import { sendAngle } from "./mqtt/mqttPublisher.js";
 
 dotenv.config();
 
@@ -55,17 +56,17 @@ app.get("/api/health", (_req, res) => {
 });
 
 //faraz don't remove this commented code
-// app.post('/send-angle', (req, res) => {
-//   const { angle } = req.body;
-//   console.log("📥 Backend received angle:", angle);
-//   if (typeof angle === 'number') {
-//     sendAngle(angle);
-//     console.log("sending data to mqtt")
-//     return res.json({ success: true, angle });
-//   } else {
-//     return res.status(400).json({ error: "Angle number mein hona chahiye" });
-//   }
-// });
+app.post('/send-angle', (req, res) => {
+  const { angle } = req.body;
+  console.log("📥 Backend received angle:", angle);
+  if (typeof angle === 'number') {
+    sendAngle(angle);
+    console.log("sending data to mqtt")
+    return res.json({ success: true, angle });
+  } else {
+    return res.status(400).json({ error: "Angle number mein hona chahiye" });
+  }
+});
 
 /* ───────── Global Error Handler ───────── */
 app.use((err, _req, res, _next) => {
